@@ -60,26 +60,46 @@ except FileNotFoundError:
 
 # --- 側邊欄篩選器 ---
 st.sidebar.header("🔍 資料篩選條件")
+st.sidebar.caption("未選取任何標籤時，預設顯示全部資料。")
 
 areas = sorted(df["area"].dropna().unique().tolist())
-selected_areas = st.sidebar.multiselect("地區", options=areas, default=areas)
+selected_areas = st.sidebar.multiselect(
+    "地區",
+    options=areas,
+    default=[],
+    placeholder="選擇地區（留空＝全部）",
+)
 
 categories = sorted(df["category"].dropna().unique().tolist())
-selected_categories = st.sidebar.multiselect("品牌類型", options=categories, default=categories)
-
-available_stores = sorted(
-    df[df["area"].isin(selected_areas) & df["category"].isin(selected_categories)]["store_name"]
-    .dropna()
-    .unique()
-    .tolist()
+selected_categories = st.sidebar.multiselect(
+    "品牌類型",
+    options=categories,
+    default=[],
+    placeholder="選擇品牌類型（留空＝全部）",
 )
-selected_stores = st.sidebar.multiselect("店家名稱", options=available_stores, default=available_stores)
 
-filtered_df = df[
-    df["area"].isin(selected_areas)
-    & df["category"].isin(selected_categories)
-    & df["store_name"].isin(selected_stores)
-]
+store_keyword = st.sidebar.text_input(
+    "店家關鍵字搜尋",
+    placeholder="輸入店名關鍵字（例如：茶、青山、麻古）...",
+)
+
+base_df = df.copy()
+if selected_areas:
+    base_df = base_df[base_df["area"].isin(selected_areas)]
+if selected_categories:
+    base_df = base_df[base_df["category"].isin(selected_categories)]
+if store_keyword.strip():
+    base_df = base_df[base_df["store_name"].str.contains(store_keyword.strip(), case=False, na=False)]
+
+available_stores = sorted(base_df["store_name"].dropna().unique().tolist())
+selected_stores = st.sidebar.multiselect(
+    "店家名稱",
+    options=available_stores,
+    default=[],
+    placeholder="選擇店家（留空＝全部）",
+)
+
+filtered_df = base_df[base_df["store_name"].isin(selected_stores)] if selected_stores else base_df
 
 if filtered_df.empty:
     st.warning("目前篩選條件下沒有符合的評論資料，請調整左側篩選條件。")
