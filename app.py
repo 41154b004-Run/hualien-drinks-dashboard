@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -36,8 +37,8 @@ CUSTOMER_LABELS = {
 }
 
 
-@st.cache_data
-def load_data(path: str = "hualien_analyzed.csv") -> pd.DataFrame:
+@st.cache_data(ttl=60)
+def load_data(path: str = "hualien_analyzed.csv", mtime: float = 0.0) -> pd.DataFrame:
     df = pd.read_csv(path, encoding="utf-8-sig")
     df.columns = [c.strip().lower() for c in df.columns]
     df["score"] = pd.to_numeric(df["score"], errors="coerce")
@@ -51,7 +52,8 @@ def load_data(path: str = "hualien_analyzed.csv") -> pd.DataFrame:
 
 
 try:
-    df = load_data()
+    data_path = "hualien_analyzed.csv"
+    df = load_data(data_path, os.path.getmtime(data_path))
 except FileNotFoundError:
     st.error("找不到 `hualien_analyzed.csv`，請確認資料檔案已上傳至儲存庫根目錄。")
     st.stop()
